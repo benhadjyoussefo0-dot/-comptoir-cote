@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Comptoir de cote horlogère</title>
 <meta name="description" content="Cote de revente, demande, offre, hype et indice de risque de montres d'occasion (Tudor, IWC, Seiko), mis à jour automatiquement.">
+<link rel="canonical" href="https://benhadjyoussefo0-dot.github.io/-comptoir-cote/">
+<link rel="icon" type="image/svg+xml" href="https://benhadjyoussefo0-dot.github.io/-comptoir-cote/favicon.svg">
+<meta name="theme-color" content="#E9ECEE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111417" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Comptoir de cote horlogère">
+<meta property="og:description" content="Cote de revente, demande, offre, hype et indice de risque de montres d'occasion (Tudor, IWC, Seiko), mis à jour automatiquement.">
+<meta property="og:url" content="https://benhadjyoussefo0-dot.github.io/-comptoir-cote/">
+<meta property="og:image" content="https://benhadjyoussefo0-dot.github.io/-comptoir-cote/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -220,8 +233,8 @@ function effective(ref){
   w.high = has(live && live.high) ? live.high : a.high;
   w.days = has(live && live.days) ? {v:live.days, live:true, note:live.daysN + " annonces eBay écoulées"} : {v:st.days, live:false};
   w.trend = has(live && live.trend12) ? {v:live.trend12, live:true, note:"historique sur 12 mois"} : {v:st.trend, live:false, note:st.trendNote};
-  w.trend30 = live ? live.trend30 : null;
-  w.vol = has(live && live.vol) ? {v:live.vol, live:true} : {v:st.vol, live:false};
+  w.trend30 = w.mkLive ? live.trend30 : null;
+  w.vol = w.mkLive && has(live.vol) ? {v:live.vol, live:true} : {v:st.vol, live:false};
   w.salesYear = st.salesYear; w.salesNote = st.salesNote; w.listings = st.listings;
   // Dernier relevé Chrono24 : rapproche la cote de ses prix demandés (décote de 8 %).
   w.mkBase = w.mk;
@@ -284,7 +297,7 @@ function compute(w){
   else if (w.listings && w.salesYear){ var months = w.listings / (w.salesYear / 12); c.offer = Math.round(clamp(months / 6 * 100)); c.offerBasis = w.listings + " annonces ≈ " + fr(months.toFixed(1)) + " mois de stock (étude)"; }
   else if (w.offer){ c.offer = w.offer.score; c.offerBasis = w.offer.note; }
   else { c.offer = null; c.offerBasis = "Données insuffisantes"; }
-  if (live.hypeScore != null){ c.hype = live.hypeScore; c.hypeBasis = live.hypeBasis; c.hypeLive = true; }
+  if (live.hypeScore != null){ c.hype = live.hypeScore; c.hypeBasis = live.hypeBasis; c.hypeLive = w.mkLive || live.redditWts30 != null; }
   else if (w.hype){ c.hype = w.hype.score; c.hypeBasis = w.hype.note; }
   else { c.hype = null; c.hypeBasis = "Données insuffisantes"; }
   // Risque
@@ -394,18 +407,23 @@ function render(w, origin){
   var bd = c.riskParts.map(function(p){ return '<div class="bd"><span>' + esc(p.name) + (p.live ? tag(true) : "") + ' <span class="muted">(' + Math.round(p.w * 100) + ' % · ' + esc(p.txt) + ')</span></span><b class="num">' + p.v + '</b><div class="bar"><span style="width:' + p.v + '%;background:' + (p.v <= 33 ? "var(--good)" : p.v <= 55 ? "var(--warn)" : "var(--crit)") + '"></span></div></div>'; }).join("");
   var src = (w.sources || []).map(function(s){ return '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a></li>'; }).join("");
   var S = MARKET.sources || {};
+  function caseStat(nom, valeur, note){ return valeur == null ? "" : '<div><span class="small muted">' + nom + '</span><b>' + valeur + '</b>' + (note ? '<span class="small muted">' + note + '</span>' : "") + '</div>'; }
+  function annonces(n){ return n ? n + (n > 1 ? " annonces" : " annonce") : ""; }
+  // Seules les mesures vraiment relevées ont droit à une case
+  var cases = [
+    caseStat("Annonces eBay actives", live.ebayActive),
+    caseStat("Prix demandé médian (occasion)", live.askMedian != null ? eur(live.askMedian) : null, annonces(live.nObs)),
+    caseStat("Prix demandé médian (neuf)", live.askNewMedian != null ? eur(live.askNewMedian) : null, annonces(live.nNew)),
+    caseStat("Chrono24, prix demandé médian", w.c24 ? eur(w.c24.median) : null, w.c24 ? w.c24.n + " prix · relevé du " + dshort(w.c24.date) : ""),
+    caseStat("Reddit, 30 jours (offres / demandes)", live.redditWts30 != null ? live.redditWts30 + " / " + live.redditWtb30 : null),
+    caseStat("Écoulement sur 30 jours", live.sellThrough30 != null ? fr(live.sellThrough30) + " %" : null),
+    caseStat("Tendance sur 30 jours", w.trend30 != null ? pct(w.trend30) : null)
+  ].filter(Boolean);
+  var pastilles = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">' + sourcePill("eBay", S.ebay) + c24Pill(w) + sourcePill("Reddit", S.reddit) + sourcePill("BCE", S.ecb) + '</div>';
   var liveBlock = origin !== "db" ? "" :
-  '<section class="plate" aria-labelledby="live-title"><p class="label" id="live-title">Marché en direct · mis à jour ' + esc(ago(MARKET.updatedAt)) + '</p>' +
-    '<div class="live-grid"><div><div class="stats">' +
-      '<div><span class="small muted">Annonces eBay actives</span><b>' + (live.ebayActive != null ? live.ebayActive : "—") + '</b></div>' +
-      '<div><span class="small muted">Prix demandé médian (occasion)</span><b>' + eur(live.askMedian) + '</b><span class="small muted">' + (live.nObs ? live.nObs + (live.nObs > 1 ? " annonces" : " annonce") : "") + '</span></div>' +
-      '<div><span class="small muted">Prix demandé médian (neuf)</span><b>' + eur(live.askNewMedian) + '</b><span class="small muted">' + (live.nNew ? live.nNew + (live.nNew > 1 ? " annonces" : " annonce") : "") + '</span></div>' +
-      '<div><span class="small muted">Chrono24, prix demandé médian</span><b>' + (w.c24 ? eur(w.c24.median) : "—") + '</b><span class="small muted">' + (w.c24 ? w.c24.n + " prix · relevé du " + dshort(w.c24.date) : '<a href="#c24-title">faire un relevé</a>') + '</span></div>' +
-      '<div><span class="small muted">Reddit, 30 jours (offres / demandes)</span><b>' + (live.redditWts30 != null ? live.redditWts30 + " / " + live.redditWtb30 : "—") + '</b></div>' +
-      '<div><span class="small muted">Écoulement sur 30 jours</span><b>' + (live.sellThrough30 != null ? fr(live.sellThrough30) + " %" : "—") + '</b>' + (live.sellThrough30 == null && live.trackingSince ? '<span class="small muted">disponible après 30 jours de suivi</span>' : '') + '</div>' +
-      '<div><span class="small muted">Tendance sur 30 jours</span><b>' + (w.trend30 != null ? pct(w.trend30) : "—") + '</b></div>' +
-    '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">' + sourcePill("eBay", S.ebay) + c24Pill(w) + sourcePill("Reddit", S.reddit) + sourcePill("BCE", S.ecb) + '</div></div>' +
-    '<div>' + sparkSVG(HISTORY[w.id]) + '</div></div></section>';
+  '<section class="plate" aria-labelledby="live-title"><p class="label" id="live-title">' + (cases.length ? "Marché en direct · mis à jour " : "Sources du marché · vérifiées ") + esc(ago(MARKET.updatedAt)) + '</p>' +
+    (cases.length ? '<div class="live-grid"><div><div class="stats">' + cases.join("") + '</div>' + pastilles + '</div><div>' + (w.mkLive ? sparkSVG(HISTORY[w.id]) : "") + '</div></div>'
+      : '<p style="margin:0">Aucun flux d\'annonces n\'est encore branché : la cote ci-dessous vient de l\'étude, avec ses sources datées. Seuls les taux de change sont relevés automatiquement. Pour un prix du jour, <a href="#c24-title">collez un relevé Chrono24</a>.</p>' + pastilles) + '</section>';
   var html =
   '<section class="plate" aria-labelledby="w-title"><div class="id-strip"><span class="ref" id="w-title">' + esc(w.brand) + ' ' + esc(w.ref) + '</span><span>' + esc(w.model) + '</span>' + badge + '<span class="pill neutral">' + esc(w.status || "Statut inconnu") + '</span></div></section>' +
   liveBlock +
