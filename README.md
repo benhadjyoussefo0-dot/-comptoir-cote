@@ -62,11 +62,7 @@ Si vous disposez déjà d'une application Reddit approuvée de type **script** :
    - `REDDIT_CLIENT_SECRET` : le « secret ».
 2. Facultatif : ajoutez une **variable** (pas un secret) `REDDIT_USER_AGENT`, par exemple `comptoir-cote:v1.0 (by /u/votre_pseudo)`.
 
-### 4. Facultatif : clé Claude
-
-Ajoutez le secret `ANTHROPIC_API_KEY`. Quand vous ajoutez une montre, Claude remplit alors sa fiche : calibre, prix de départ estimé, points d'authentification, pièges et mots-clés de recherche. Sans clé, une fiche minimale est créée et la cote démarre avec les premières annonces.
-
-### 5. Premier lancement
+### 4. Premier lancement
 
 **Actions** → **Mise à jour du marché** → **Run workflow**. Ensuite, la mise à jour se lance seule toutes les 6 heures.
 
@@ -74,7 +70,7 @@ Chaque source est facultative. Sans clé, le site fonctionne avec les valeurs de
 
 ## Ajouter une montre au suivi
 
-**Actions** → **Ajouter une référence** → **Run workflow** : saisissez la marque, le modèle et la référence (plus, au besoin, un prix de départ ou une requête eBay plus précise). La montre apparaît sur le site environ 2 minutes plus tard.
+**Actions** → **Ajouter une référence** → **Run workflow** : saisissez la marque, le modèle et la référence (plus, au besoin, un prix de départ ou une requête eBay plus précise). La montre apparaît sur le site environ 2 minutes plus tard, avec une fiche minimale à compléter.
 
 On peut aussi modifier `data/references.json` à la main. Chaque fiche contient :
 

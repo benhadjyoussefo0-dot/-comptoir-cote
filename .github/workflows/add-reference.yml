@@ -13,7 +13,7 @@ on:
         description: "Référence (ex. 310.30.42.50.01.001)"
         required: true
       prix:
-        description: "Prix de départ en euros, facultatif (sinon estimé par Claude ou par les premières annonces)"
+        description: "Prix de départ en euros, facultatif (sinon calculé avec les premières annonces)"
         required: false
       requete_ebay:
         description: "Requête eBay, facultative (par défaut : marque + référence)"
@@ -47,8 +47,6 @@ jobs:
           INPUT_PRIX: ${{ inputs.prix }}
           INPUT_EBAY: ${{ inputs.requete_ebay }}
           INPUT_REDDIT: ${{ inputs.requete_reddit }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
         run: node scripts/add-reference.mjs
       - name: Première collecte
         env:
